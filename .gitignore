@@ -59,3 +59,6 @@ coverage/
 
 # Agent / local scratch
 .opencode/
+
+# Reference clones (external repos, read-only)
+ref/
