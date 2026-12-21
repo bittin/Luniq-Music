@@ -364,28 +364,6 @@ void main() {
 }
 `;
 
-const Digits = ({ value }: { value: number }) => (
-  <span className="inline-flex">
-    {String(value)
-      .padStart(2, '0')
-      .split('')
-      .map((digit, index) => (
-        <span key={index} className="inline-block h-[1em] overflow-hidden">
-          <span
-            className="flex flex-col transition-transform duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-            style={{ transform: `translateY(${-Number(digit) * 10}%)` }}
-          >
-            {'0123456789'.split('').map(n => (
-              <span key={n} className="h-[1em]">
-                {n}
-              </span>
-            ))}
-          </span>
-        </span>
-      ))}
-  </span>
-);
-
 const FlexCarousel = ({
   items = DEFAULT_ITEMS,
   preset = 'liquid',
@@ -423,7 +401,6 @@ const FlexCarousel = ({
   const callbacksRef = useRef<Callbacks>({ onChange, onSelect });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
-  const [focusOpen, setFocusOpen] = useState(false);
 
   const base = BEND_PRESETS[preset] || BEND_PRESETS.liquid;
   const pick = <K extends keyof PresetValues>(value: PresetValues[K] | undefined, key: K): PresetValues[K] =>
@@ -670,7 +647,6 @@ const FlexCarousel = ({
       focus.t = 0;
       focus.v = 0;
       focus.pending = -1;
-      setFocusOpen(false);
       introState.readyAt = performance.now();
       dirty = true;
       start();
@@ -745,7 +721,6 @@ const FlexCarousel = ({
       focus.index = index;
       focus.pending = -1;
       focus.target = 1;
-      setFocusOpen(true);
       dirty = true;
       start();
     };
@@ -754,7 +729,6 @@ const FlexCarousel = ({
       focus.pending = -1;
       if (focus.target === 0) return false;
       focus.target = 0;
-      setFocusOpen(false);
       dirty = true;
       start();
       return true;
@@ -1414,14 +1388,6 @@ const FlexCarousel = ({
           >
             {current.title || current.alt}
             {current.subtitle && <span className="font-normal opacity-60">{current.subtitle}</span>}
-          </span>
-          <span
-            className="inline-flex items-center gap-[3px] text-[12px] leading-none tabular-nums opacity-50 transition-opacity duration-[400ms] data-[hidden]:opacity-0"
-            data-hidden={focusOpen ? '' : undefined}
-          >
-            <Digits value={active + 1} />
-            <span className="opacity-60">/</span>
-            <span>{String(list.length).padStart(2, '0')}</span>
           </span>
         </div>
       )}
