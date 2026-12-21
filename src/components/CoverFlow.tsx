@@ -1,15 +1,7 @@
-/**
- * The login page's showpiece: every cover on one endless rail (lib/covers), rendered by
- * FlexCarousel (components/FlexCarousel.tsx — adapted from ReactBits' Flex Carousel, ogl) on
- * the right of the page. The cover that owns the middle of the glass also lights the room
- * behind the row; the light is two layers so colours cross-fade instead of cutting. The cover
- * in focus also tints the ways in via --lp-cover on the page root.
- */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { COVERS, type Cover } from "../lib/covers";
 import FlexCarousel, { type FlexCarouselItem } from "./FlexCarousel";
 
-/** The rail's covers, shaped for the carousel; stable for the life of the page. */
 const ITEMS: FlexCarouselItem[] = COVERS.map((cover) => ({
   src: cover.art,
   alt: `${cover.title} — ${cover.artist}`,
@@ -18,9 +10,7 @@ const ITEMS: FlexCarouselItem[] = COVERS.map((cover) => ({
 }));
 
 interface Lit {
-  /** Two layers: the outgoing cover stays under the incoming one while it fades. */
   layers: [Cover, Cover];
-  /** Which layer is lit right now. */
   on: 0 | 1;
 }
 
@@ -34,7 +24,6 @@ export function CoverFlow() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<Lit>(FIRST);
 
-  /* The carousel reports the cover it has settled on; each new one takes the dim layer. */
   const onCover = useCallback((index: number) => {
     const cover = COVERS[index];
     if (!cover) return;

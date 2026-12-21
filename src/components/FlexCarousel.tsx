@@ -43,7 +43,6 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   interval?: number;
   captions?: boolean;
   captureWheel?: boolean;
-  /** Accessible name of the carousel region; cover items supply their own live label. */
   ariaLabel?: string;
   onChange?: (index: number, item: FlexCarouselItem) => void;
   onSelect?: (index: number, item: FlexCarouselItem) => void;
@@ -1276,9 +1275,6 @@ const FlexCarousel = ({
       if (closeFocus()) return;
       const delta = Math.max(-120, Math.min(120, (horizontal ? dx : dy) * unit));
       const now = performance.now();
-      // A Windows notch is 100-120px while one square card step is ~370px; snapping on the raw
-      // delta would spring back to the same cover. Bank notches until they earn one full step,
-      // and preview the smaller movement so trackpads still feel alive before the step lands.
       if (now - wheelPushAt > 240 || Math.sign(delta) !== Math.sign(wheelPush)) wheelPush = 0;
       wheelPushAt = now;
       wheelPush += delta;

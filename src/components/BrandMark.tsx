@@ -1,4 +1,3 @@
-/** The Koe mark: a dark rounded tile with the waveform-teal light and a white K. */
 export function BrandMark({ className, ...rest }: { className?: string } & React.SVGProps<SVGSVGElement>) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden focusable="false" {...rest}>

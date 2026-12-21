@@ -1,4 +1,3 @@
-/** Spotify's green circle and three arcs, drawn on a 24-unit grid. */
 export function SpotifyIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden focusable="false">

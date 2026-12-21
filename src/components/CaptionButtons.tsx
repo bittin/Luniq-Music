@@ -1,7 +1,3 @@
-/**
- * Frameless window buttons, top right: minimise, maximise / restore, close. Calls the Tauri window
- * API when inside the shell and does nothing in a plain browser, so `npm run dev` still renders.
- */
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "./icons";

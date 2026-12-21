@@ -1,22 +1,12 @@
-/**
- * Koe's cover set for the login rail: sixty songs most people know on sight. Neighbours never
- * share a kind, so the glass bend always shows two scenes side by side. The album art is bundled
- * in /public/covers from YouTube Music's CDN (adapted from ByTune, ref/ByTune, MIT) so the rail
- * has no third-party request on load and cannot be rate-limited out of its art.
- */
-
-/** The four scenes the covers are drawn from; spread along the rail so the row keeps its colour. */
 export type CoverKind = "english" | "spanish" | "phonk" | "indian";
 
 export interface Cover {
   title: string;
   artist: string;
   kind: CoverKind;
-  /** The song's album art, bundled at 544px square under public/covers. */
   art: string;
 }
 
-/** Every cover on the rail, in the order it sits on it. Index 0 faces the room on load. */
 export const COVERS: ReadonlyArray<Cover> = [
   { title: "Shape of You", artist: "Ed Sheeran", kind: "english", art: "/covers/01-shape-of-you.jpg" },
   { title: "Mi Gente", artist: "J Balvin & Willy William", kind: "spanish", art: "/covers/02-mi-gente.jpg" },

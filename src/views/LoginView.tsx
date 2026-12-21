@@ -1,8 +1,3 @@
-/**
- * Koe's way in. UI only for now: the Spotify door and the guest door are laid out and focusable,
- * but neither is wired to auth yet. The room is dark; the rail of covers on the right lights it.
- * Everything is styled with Tailwind utilities; only runtime values ride in as CSS variables.
- */
 import type { CSSProperties } from "react";
 import { ArrowRight, UserRound } from "../components/icons";
 import { BrandMark } from "../components/BrandMark";
@@ -14,9 +9,7 @@ interface WayProps {
   icon: React.ReactNode;
   title: string;
   note: string;
-  /** The way Koe suggests: its tile is the one white thing in the list. */
   main?: boolean;
-  /** Tailwind's scanner needs the delay class written out, not assembled at runtime. */
   delay: string;
 }
 

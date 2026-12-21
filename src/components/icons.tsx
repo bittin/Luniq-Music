@@ -1,7 +1,3 @@
-/**
- * The handful of icons Koe uses, inlined from Lucide (lucide-react 0.545.0, ISC License).
- * Keeping six paths here instead of installing the whole icon set saves ~33 MB of node_modules.
- */
 import type { ReactNode, SVGProps } from "react";
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "children"> {
