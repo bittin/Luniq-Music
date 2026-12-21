@@ -7,6 +7,9 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import { isTauri } from "../lib/tauri";
 
+const BUTTON =
+  "grid h-[34px] w-[46px] place-items-center text-white/70 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/[0.72]";
+
 export function CaptionButtons() {
   const [maximized, setMaximized] = useState(false);
 
@@ -28,9 +31,9 @@ export function CaptionButtons() {
     sync();
     win
       .onResized(sync)
-      .then((fn) => {
-        if (alive) unlisten = fn;
-        else fn();
+      .then((stop) => {
+        if (alive) unlisten = stop;
+        else stop();
       })
       .catch(() => undefined);
 
@@ -41,30 +44,33 @@ export function CaptionButtons() {
   }, []);
 
   const minimize = (): void => {
-    if (!isTauri()) return;
-    void getCurrentWindow().minimize().catch(() => undefined);
+    if (isTauri()) void getCurrentWindow().minimize();
   };
 
   const toggleMaximize = (): void => {
-    if (!isTauri()) return;
-    void getCurrentWindow().toggleMaximize().catch(() => undefined);
+    if (isTauri()) void getCurrentWindow().toggleMaximize();
   };
 
   const close = (): void => {
-    if (!isTauri()) return;
-    void getCurrentWindow().close().catch(() => undefined);
+    if (isTauri()) void getCurrentWindow().close();
   };
 
   return (
-    <div className="lp-caption">
-      <button type="button" className="lp-caption-btn" aria-label="Minimize" title="Minimize" onClick={minimize}>
-        <Minus size={15} strokeWidth={1.4} aria-hidden />
+    <div className="flex items-start">
+      <button
+        type="button"
+        className={`${BUTTON} hover:bg-white/[0.08] hover:text-white`}
+        aria-label="Minimise"
+        title="Minimise"
+        onClick={minimize}
+      >
+        <Minus size={14} strokeWidth={1.4} aria-hidden />
       </button>
       <button
         type="button"
-        className="lp-caption-btn"
-        aria-label={maximized ? "Restore down" : "Maximize"}
-        title={maximized ? "Restore down" : "Maximize"}
+        className={`${BUTTON} hover:bg-white/[0.08] hover:text-white`}
+        aria-label={maximized ? "Restore" : "Maximise"}
+        title={maximized ? "Restore" : "Maximise"}
         onClick={toggleMaximize}
       >
         {maximized ? (
@@ -75,7 +81,7 @@ export function CaptionButtons() {
       </button>
       <button
         type="button"
-        className="lp-caption-btn is-close"
+        className={`${BUTTON} hover:bg-[#e81123] hover:text-white`}
         aria-label="Close"
         title="Close"
         onClick={close}
