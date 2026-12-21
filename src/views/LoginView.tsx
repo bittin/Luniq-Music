@@ -21,7 +21,7 @@ interface WayProps {
 }
 
 const WAY =
-  "group relative isolate flex h-16 w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-2xl py-0 pr-4 pl-3 text-left transition-[background-color,transform] duration-200 ease-lp hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white/[0.72] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none " +
+  "group relative isolate flex h-16 w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-2xl py-0 pr-4 pl-3 text-left transition-[background-color,scale] duration-200 ease-lp hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white/[0.72] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none " +
   "before:pointer-events-none before:absolute before:inset-x-[-10%] before:inset-y-[-60%] before:-z-10 before:[background:var(--lp-cover)_center/cover_no-repeat] before:opacity-0 before:blur-[32px] before:saturate-[1.5] before:transition-opacity before:duration-[350ms] before:ease-lp hover:before:opacity-30 focus-visible:before:opacity-30 motion-reduce:before:transition-none";
 
 function Way({ icon, title, note, main, delay }: WayProps) {
@@ -43,7 +43,7 @@ function Way({ icon, title, note, main, delay }: WayProps) {
           <span className="truncate text-[13px] leading-[18px] text-white/50">{note}</span>
         </span>
         <ArrowRight
-          className="shrink-0 text-white/30 transition-[transform,color] duration-[250ms] ease-lp group-hover:translate-x-[3px] group-hover:text-white group-focus-visible:text-white motion-reduce:transition-none"
+          className="shrink-0 text-white/30 transition-[translate,color] duration-[250ms] ease-lp group-hover:translate-x-[3px] group-hover:text-white group-focus-visible:text-white motion-reduce:transition-none"
           size={16}
           strokeWidth={2}
           aria-hidden

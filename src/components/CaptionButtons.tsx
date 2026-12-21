@@ -8,7 +8,7 @@ import { Copy, Minus, Square, X } from "lucide-react";
 import { isTauri } from "../lib/tauri";
 
 const BUTTON =
-  "grid h-[34px] w-[46px] place-items-center text-white/70 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/[0.72]";
+  "grid h-[34px] w-[46px] cursor-pointer place-items-center text-white/70 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/[0.72]";
 
 export function CaptionButtons() {
   const [maximized, setMaximized] = useState(false);
