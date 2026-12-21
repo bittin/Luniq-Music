@@ -4,7 +4,7 @@
  * Everything is styled with Tailwind utilities; only runtime values ride in as CSS variables.
  */
 import type { CSSProperties } from "react";
-import { ArrowRight, UserRound } from "lucide-react";
+import { ArrowRight, UserRound } from "../components/icons";
 import { BrandMark } from "../components/BrandMark";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { CoverFlow } from "../components/CoverFlow";
