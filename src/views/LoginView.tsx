@@ -4,6 +4,7 @@ import { BrandMark } from "../components/BrandMark";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { CoverFlow } from "../components/CoverFlow";
 import { SpotifyIcon } from "../components/SpotifyIcon";
+import TechText from "../components/TechText";
 
 interface WayProps {
   icon: React.ReactNode;
@@ -23,10 +24,8 @@ function Way({ icon, title, note, main, delay }: WayProps) {
       <button type="button" className={WAY} aria-label={`${title}. ${note}`}>
         <span
           className={`grid size-10 shrink-0 place-items-center rounded-[10px] ${
-            main
-              ? "bg-white text-black"
-              : "bg-white/[0.08] text-white/90 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-          }`}
+            main ? "bg-white/[0.11]" : "bg-white/[0.06]"
+          } text-white/90 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]`}
           aria-hidden
         >
           {icon}
@@ -79,25 +78,24 @@ export function LoginView() {
 
           <main className="my-auto w-full max-w-[400px] pt-10 pb-6">
             <h1
-              className="-ml-[0.04em] m-0 w-max font-display text-[clamp(40px,3.6vw,54px)] leading-[1.04] font-bold tracking-[-0.04em] whitespace-nowrap text-white"
+              className="-ml-[0.04em] m-0 w-max font-display text-white"
               aria-label="All your music. One player."
             >
-              <span className="block -mb-[0.12em] overflow-clip pb-[0.12em]" aria-hidden>
-                <span
-                  className="block animate-line-up [animation-delay:calc(var(--lp-base-delay,0ms)_+_var(--d,0ms))] motion-reduce:animate-none"
-                  style={{ "--d": "0ms" } as CSSProperties}
-                >
-                  All your music.
-                </span>
-              </span>
-              <span className="block -mb-[0.12em] overflow-clip pb-[0.12em]" aria-hidden>
-                <span
-                  className="block animate-line-up text-white/[0.42] [animation-delay:calc(var(--lp-base-delay,0ms)_+_var(--d,0ms))] motion-reduce:animate-none"
-                  style={{ "--d": "90ms" } as CSSProperties}
-                >
-                  One player.
-                </span>
-              </span>
+              <div className="h-[64px] w-[430px]">
+                <TechText
+                  text="All your music. One player."
+                  fontFamily="Coolvetica"
+                  fontWeight={300}
+                  fontSize={50}
+                  letterSpacing={0}
+                  reveal="off"
+                  specks={12}
+                  labels={false}
+                  intro="none"
+                  clickKick
+                  guides={false}
+                />
+              </div>
             </h1>
 
             <p className="mt-4 text-[16px] leading-[1.55] text-balance text-white/[0.62]">
@@ -108,7 +106,7 @@ export function LoginView() {
             <ul className="-ml-3 mt-8 grid w-[calc(100%_+_24px)] list-none gap-1 p-0">
               <Way
                 main
-                icon={<SpotifyIcon className="h-[23px] w-[23px]" />}
+                icon={<SpotifyIcon className="h-[30px] w-[30px]" />}
                 title="Continue with Spotify"
                 note="Plays through your Spotify account"
                 delay="[animation-delay:calc(var(--lp-base-delay,0ms)_+_140ms)]"

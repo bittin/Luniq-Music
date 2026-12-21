@@ -79,6 +79,7 @@ export function CoverFlow() {
           gap={10}
           radius={14}
           autoplay
+          focusOnClick={false}
           interval={3.6}
           captions
           ariaLabel="Featured covers"
