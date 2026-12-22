@@ -1,54 +1,33 @@
-import type { CSSProperties } from "react";
+import { useState } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { ArrowRight, UserRound } from "../components/icons";
 import { BrandMark } from "../components/BrandMark";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { CoverFlow } from "../components/CoverFlow";
-import { SpotifyIcon } from "../components/SpotifyIcon";
 import TechText from "../components/TechText";
+import { COVERS, type Cover } from "../lib/covers";
 
-interface WayProps {
-  icon: React.ReactNode;
-  title: string;
-  note: string;
-  main?: boolean;
-  delay: string;
+interface LoginViewProps {
+  onContinue: (name: string, cover: Cover) => void;
+  leaving?: boolean;
 }
 
-const WAY =
-  "group relative isolate flex h-16 w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-2xl py-0 pr-4 pl-3 text-left transition-[background-color,scale] duration-200 ease-lp hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white/[0.72] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none " +
-  "before:pointer-events-none before:absolute before:inset-x-[-10%] before:inset-y-[-60%] before:-z-10 before:[background:var(--lp-cover)_center/cover_no-repeat] before:opacity-0 before:blur-[32px] before:saturate-[1.5] before:transition-opacity before:duration-[350ms] before:ease-lp hover:before:opacity-30 focus-visible:before:opacity-30 motion-reduce:before:transition-none";
+export function LoginView({ onContinue, leaving = false }: LoginViewProps) {
+  const [name, setName] = useState("");
+  const [activeCover, setActiveCover] = useState<Cover>(COVERS[0]);
+  const ready = name.trim().length > 0;
 
-function Way({ icon, title, note, main, delay }: WayProps) {
-  return (
-    <li className={`animate-rise motion-reduce:animate-none ${delay}`}>
-      <button type="button" className={WAY} aria-label={`${title}. ${note}`}>
-        <span
-          className={`grid size-10 shrink-0 place-items-center rounded-[10px] ${
-            main ? "bg-white/[0.11]" : "bg-white/[0.06]"
-          } text-white/90 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]`}
-          aria-hidden
-        >
-          {icon}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[15px] leading-5 font-semibold text-white">{title}</span>
-          <span className="truncate text-[13px] leading-[18px] text-white/50">{note}</span>
-        </span>
-        <ArrowRight
-          className="shrink-0 text-white/30 transition-[translate,color] duration-[250ms] ease-lp group-hover:translate-x-[3px] group-hover:text-white group-focus-visible:text-white motion-reduce:transition-none"
-          size={16}
-          strokeWidth={2}
-          aria-hidden
-        />
-      </button>
-    </li>
-  );
-}
+  const submit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (!ready || leaving) return;
+    onContinue(name.trim(), activeCover);
+  };
 
-export function LoginView() {
   return (
     <div
-      className="relative isolate flex h-dvh select-none flex-col overflow-hidden bg-base text-white"
+      className={`relative isolate flex h-dvh select-none flex-col overflow-hidden bg-base text-white transition-[opacity,transform] duration-[420ms] ease-lp motion-reduce:transition-none ${
+        leaving ? "pointer-events-none scale-[1.02] opacity-0" : "opacity-100"
+      }`}
       style={{ "--lp-base-delay": "120ms" } as CSSProperties}
       data-koe-root
     >
@@ -59,7 +38,7 @@ export function LoginView() {
         <CaptionButtons />
       </header>
 
-      <CoverFlow />
+      <CoverFlow onActive={setActiveCover} />
 
       <div className="pointer-events-none relative z-[2] min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="pointer-events-auto flex min-h-full w-[calc(var(--spacing-gutter)_+_430px)] flex-col pb-10 pl-gutter">
@@ -103,25 +82,45 @@ export function LoginView() {
               song lives.
             </p>
 
-            <ul className="-ml-3 mt-8 grid w-[calc(100%_+_24px)] list-none gap-1 p-0">
-              <Way
-                main
-                icon={<SpotifyIcon className="h-[30px] w-[30px]" />}
-                title="Continue with Spotify"
-                note="Plays through your Spotify account"
-                delay="[animation-delay:calc(var(--lp-base-delay,0ms)_+_140ms)]"
-              />
-              <Way
-                icon={<UserRound size={19} strokeWidth={1.8} />}
-                title="Continue as guest"
-                note="No account. Plays from YouTube, nothing leaves this PC"
-                delay="[animation-delay:calc(var(--lp-base-delay,0ms)_+_195ms)]"
-              />
-            </ul>
-
-            <p className="mt-[22px] ml-1 animate-rise text-[13px] leading-[1.5] text-white/45 [animation-delay:calc(var(--lp-base-delay,0ms)_+_260ms)] motion-reduce:animate-none">
-              Spotify playback needs Premium. Guest mode needs no sign-in.
-            </p>
+            <form
+              onSubmit={submit}
+              className="mt-8 flex w-full animate-rise flex-col gap-2.5 [animation-delay:calc(var(--lp-base-delay,0ms)_+_180ms)] motion-reduce:animate-none"
+            >
+              <label
+                htmlFor="display-name"
+                className="ml-1 text-[12px] tracking-[0.01em] text-white/45"
+              >
+                Display name
+              </label>
+              <div className="flex h-[58px] w-full items-center gap-3 rounded-full border border-white/[0.1] bg-white/[0.04] pr-2 pl-5 backdrop-blur-xl transition-[border-color,background-color,box-shadow] duration-200 focus-within:border-white/30 focus-within:bg-white/[0.07] focus-within:shadow-[0_0_0_4px_rgba(255,255,255,0.04),0_24px_60px_-24px_rgba(0,0,0,0.9)] hover:border-white/20">
+                <UserRound size={17} strokeWidth={1.6} className="flex-none text-white/35" aria-hidden />
+                <input
+                  id="display-name"
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="How should Koe call you?"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={32}
+                  disabled={leaving}
+                  className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-white outline-none placeholder:text-white/30 disabled:opacity-60"
+                />
+                <button
+                  type="submit"
+                  disabled={!ready || leaving}
+                  className="group flex h-10 flex-none cursor-pointer items-center gap-1.5 rounded-full bg-white pr-3.5 pl-4 text-[12.5px] font-semibold text-black transition-[background-color,color,scale,opacity] duration-200 ease-lp hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-white/[0.07] disabled:text-white/25 motion-reduce:transition-none"
+                >
+                  Continue
+                  <ArrowRight
+                    className="transition-transform duration-200 ease-lp group-hover:translate-x-[2px] group-disabled:translate-x-0 motion-reduce:transition-none"
+                    size={15}
+                    strokeWidth={2.2}
+                    aria-hidden
+                  />
+                </button>
+              </div>
+            </form>
           </main>
         </div>
       </div>
