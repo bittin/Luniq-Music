@@ -86,7 +86,7 @@ export default function App() {
         </div>
       ) : null}
       {(phase === "splashOut" || phase === "home") && session ? (
-        <HomeView name={session.name} initialCover={session.cover} onSignOut={signOut} />
+        <HomeView name={session.name} onSignOut={signOut} />
       ) : null}
       {phase === "splash" || phase === "splashOut" ? (
         <SplashScreen leaving={phase === "splashOut"} />
