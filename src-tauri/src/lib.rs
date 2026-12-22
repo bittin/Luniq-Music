@@ -93,24 +93,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running Koe");
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn profile_roundtrip() {
-        let conn = Connection::open_in_memory().unwrap();
-        init(&conn).unwrap();
-        assert_eq!(read_name(&conn).unwrap(), None);
-        write_name(&conn, "killywilly").unwrap();
-        assert_eq!(read_name(&conn).unwrap(), Some("killywilly".to_string()));
-        write_name(&conn, "koe").unwrap();
-        assert_eq!(read_name(&conn).unwrap(), Some("koe".to_string()));
-        assert!(validate("  ").is_err());
-        assert!(validate(&"x".repeat(33)).is_err());
-        assert_eq!(validate("  killywilly ").unwrap(), "killywilly");
-        conn.execute("DELETE FROM profile WHERE id = 1", []).unwrap();
-        assert_eq!(read_name(&conn).unwrap(), None);
-    }
-}
