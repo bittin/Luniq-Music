@@ -9,7 +9,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Volume2,
 } from "./icons";
 
 interface PlayerBarProps {
@@ -47,14 +46,12 @@ export function PlayerBar({
   onToggleQueue,
 }: PlayerBarProps) {
   const [liked, setLiked] = useState(false);
-  const [volume, setVolume] = useState(0.72);
 
   useEffect(() => {
     setLiked(false);
   }, [track.art]);
 
   const played = duration > 0 ? (progress / duration) * 100 : 0;
-  const volumePct = Math.round(volume * 100);
 
   return (
     <footer className="relative z-40 flex h-[84px] flex-none items-center gap-4 border-t border-white/[0.07] bg-[#08090b] px-4">
@@ -133,28 +130,13 @@ export function PlayerBar({
       </div>
 
       <div className="flex w-[248px] flex-none items-center justify-end gap-1.5">
-        <button type="button" aria-label="Volume" className={`${GHOST} size-8`}>
-          <Volume2 size={14} strokeWidth={1.7} />
-        </button>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={volumePct}
-          onChange={(event) => setVolume(Number(event.target.value) / 100)}
-          aria-label="Volume level"
-          style={{
-            background: `linear-gradient(to right, rgba(255,255,255,0.8) ${volumePct}%, rgba(255,255,255,0.14) ${volumePct}%)`,
-          }}
-          className="hidden h-[3px] w-[86px] cursor-pointer appearance-none rounded-full outline-none xl:block [&::-webkit-slider-thumb]:size-2 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white"
-        />
         <button
           type="button"
           onClick={onToggleQueue}
           aria-label="Queue"
           title="Queue"
           aria-pressed={queueOpen}
-          className={`ml-1 grid size-8 place-items-center rounded-full transition-colors duration-150 ${
+          className={`grid size-8 place-items-center rounded-full transition-colors duration-150 ${
             queueOpen ? "bg-white/10 text-white" : "text-white/40 hover:text-white"
           }`}
         >

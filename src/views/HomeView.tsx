@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { BrandMark } from "../components/BrandMark";
 import { CaptionButtons } from "../components/CaptionButtons";
@@ -14,7 +14,7 @@ import {
   X,
 } from "../components/icons";
 import { COVERS, type Cover } from "../lib/covers";
-import { MIX, PLAYLISTS, type Playlist } from "../lib/library";
+import { MIX, PLAYLISTS, type Collection } from "../lib/library";
 
 interface HomeViewProps {
   name: string;
@@ -30,6 +30,8 @@ const NAV = [
 
 const GHOST =
   "grid place-items-center rounded-full text-white/40 transition-colors duration-150 hover:text-white";
+const CARD_GRID = "grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-3 gap-y-5";
+const PLAYLIST_GRID = "grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-5";
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -39,52 +41,42 @@ function greeting(): string {
   return "Good evening";
 }
 
-function TrackCard({ cover, onPlay }: { cover: Cover; onPlay: () => void }) {
+function Card({ item, onPlay }: { item: Collection; onPlay: () => void }) {
+  const single = item.covers.length === 1;
   return (
     <button type="button" onClick={onPlay} className="group w-full text-left">
       <div className="relative aspect-square overflow-hidden rounded-[12px] bg-white/[0.04]">
-        <img
-          src={cover.art}
-          alt={`${cover.title} — ${cover.artist}`}
-          draggable={false}
-          className="size-full object-cover transition-transform duration-500 ease-lp group-hover:scale-[1.045]"
-        />
+        {single ? (
+          <img
+            src={item.covers[0].art}
+            alt={`${item.name} — ${item.note}`}
+            draggable={false}
+            className="size-full object-cover transition-transform duration-500 ease-lp group-hover:scale-[1.045]"
+          />
+        ) : (
+          <div className="grid size-full grid-cols-2 grid-rows-2 gap-px">
+            {item.covers.slice(0, 4).map((cover) => (
+              <img
+                key={cover.art}
+                src={cover.art}
+                alt=""
+                draggable={false}
+                className="size-full object-cover transition-transform duration-500 ease-lp group-hover:scale-[1.03]"
+              />
+            ))}
+          </div>
+        )}
+        {!single ? (
+          <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.5),transparent_60%)]" />
+        ) : null}
         <span className="absolute right-2 bottom-2 grid size-8 translate-y-1.5 place-items-center rounded-full bg-white text-black opacity-0 shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition duration-200 ease-lp group-hover:translate-y-0 group-hover:opacity-100">
           <Play size={12} fill="currentColor" stroke="none" />
         </span>
       </div>
       <div className="mt-2.5 truncate text-[12.5px] font-medium text-white/85 group-hover:text-white">
-        {cover.title}
+        {item.name}
       </div>
-      <div className="mt-0.5 truncate text-[11px] text-white/35">{cover.artist}</div>
-    </button>
-  );
-}
-
-function PlaylistCard({ playlist, onPlay }: { playlist: Playlist; onPlay: () => void }) {
-  return (
-    <button type="button" onClick={onPlay} className="group w-full text-left">
-      <div className="relative aspect-square overflow-hidden rounded-[12px] bg-white/[0.04]">
-        <div className="grid size-full grid-cols-2 grid-rows-2 gap-px">
-          {playlist.covers.slice(0, 4).map((cover) => (
-            <img
-              key={cover.art}
-              src={cover.art}
-              alt=""
-              draggable={false}
-              className="size-full object-cover transition-transform duration-500 ease-lp group-hover:scale-[1.03]"
-            />
-          ))}
-        </div>
-        <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.5),transparent_60%)]" />
-        <span className="absolute right-2.5 bottom-2.5 grid size-8 translate-y-1.5 place-items-center rounded-full bg-white text-black opacity-0 transition duration-200 ease-lp group-hover:translate-y-0 group-hover:opacity-100">
-          <Play size={12} fill="currentColor" stroke="none" />
-        </span>
-      </div>
-      <div className="mt-2.5 truncate text-[12.5px] font-medium text-white/85 group-hover:text-white">
-        {playlist.name}
-      </div>
-      <div className="mt-0.5 truncate text-[11px] text-white/35">{playlist.note}</div>
+      <div className="mt-0.5 truncate text-[11px] text-white/35">{item.note}</div>
     </button>
   );
 }
@@ -102,11 +94,12 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
-  const start = Math.max(
-    0,
-    COVERS.findIndex((cover) => cover.art === initialCover.art),
+  const [trackIndex, setTrackIndex] = useState(() =>
+    Math.max(
+      0,
+      COVERS.findIndex((cover) => cover.art === initialCover.art),
+    ),
   );
-  const [trackIndex, setTrackIndex] = useState(start);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [search, setSearch] = useState("");
@@ -120,19 +113,14 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
   const track = COVERS[trackIndex];
   const duration = 168 + ((trackIndex * 37) % 96);
 
-  const playTrack = useCallback((index: number) => {
+  const playTrack = (index: number): void => {
     setTrackIndex(index);
     setProgress(0);
     setPlaying(true);
-  }, []);
+  };
 
-  const next = useCallback(() => {
-    setTrackIndex((index) => (index + 1) % COVERS.length);
-    setProgress(0);
-  }, []);
-
-  const prev = useCallback(() => {
-    setTrackIndex((index) => (index - 1 + COVERS.length) % COVERS.length);
+  const step = useCallback((delta: number) => {
+    setTrackIndex((index) => (index + delta + COVERS.length) % COVERS.length);
     setProgress(0);
   }, []);
 
@@ -145,41 +133,28 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
   }, [playing, duration]);
 
   useEffect(() => {
-    if (progress < duration) return;
-    next();
-  }, [progress, duration, next]);
+    if (progress >= duration) step(1);
+  }, [progress, duration, step]);
 
   const query = search.trim().toLowerCase();
-  const results = useMemo(
-    () =>
-      query
-        ? COVERS.filter(
-            (cover) =>
-              cover.title.toLowerCase().includes(query) || cover.artist.toLowerCase().includes(query),
-          )
-        : [],
-    [query],
+  const results = query
+    ? COVERS.filter(
+        (cover) =>
+          cover.title.toLowerCase().includes(query) || cover.artist.toLowerCase().includes(query),
+      )
+    : [];
+  const queue = Array.from(
+    { length: 12 },
+    (_, offset) => COVERS[(trackIndex + offset + 1) % COVERS.length],
   );
 
-  const jumpBackIn = useMemo(() => COVERS.slice(12, 22), []);
-
-  const goHome = (): void => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const goSearch = (): void => {
-    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-    searchRef.current?.focus();
-  };
-
-  const goLibrary = (): void => {
-    libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   const onNav = (id: string): void => {
-    if (id === "home") goHome();
-    else if (id === "search") goSearch();
-    else goLibrary();
+    if (id === "library") {
+      libraryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    mainRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "search") searchRef.current?.focus();
   };
 
   const initial = name.trim().charAt(0).toUpperCase() || "K";
@@ -227,9 +202,9 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
             <div className="flex flex-col gap-0.5">
               {PLAYLISTS.map((playlist) => (
                 <button
-                  key={playlist.id}
+                  key={playlist.name}
                   type="button"
-                  onClick={() => playTrack(Math.max(0, COVERS.indexOf(playlist.covers[0])))}
+                  onClick={() => playTrack(COVERS.indexOf(playlist.covers[0]))}
                   className="group flex items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
                 >
                   <img
@@ -334,11 +309,11 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
                 {results.length === 0 ? (
                   <p className="text-[12.5px] text-white/35">Nothing in the library matches that.</p>
                 ) : (
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-3 gap-y-5">
+                  <div className={CARD_GRID}>
                     {results.map((cover) => (
-                      <TrackCard
+                      <Card
                         key={cover.art}
-                        cover={cover}
+                        item={{ name: cover.title, note: cover.artist, covers: [cover] }}
                         onPlay={() => playTrack(COVERS.indexOf(cover))}
                       />
                     ))}
@@ -413,7 +388,7 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
                       </div>
                       <button
                         type="button"
-                        onClick={() => playTrack(Math.max(0, COVERS.indexOf(MIX.covers[0])))}
+                        onClick={() => playTrack(COVERS.indexOf(MIX.covers[0]))}
                         aria-label={`Play ${MIX.name}`}
                         className="grid size-9 flex-none place-items-center rounded-full bg-white text-black transition-transform duration-150 hover:scale-[1.04] active:scale-95"
                       >
@@ -436,10 +411,10 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
 
                 <Section title="Jump back in" hint="Picked from your last session">
                   <div className="grid auto-cols-[148px] grid-flow-col gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                    {jumpBackIn.map((cover) => (
-                      <TrackCard
+                    {COVERS.slice(12, 22).map((cover) => (
+                      <Card
                         key={cover.art}
-                        cover={cover}
+                        item={{ name: cover.title, note: cover.artist, covers: [cover] }}
                         onPlay={() => playTrack(COVERS.indexOf(cover))}
                       />
                     ))}
@@ -447,12 +422,12 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
                 </Section>
 
                 <Section title="Made for you" hint="Eight playlists, zero skips">
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-3 gap-y-5">
+                  <div className={PLAYLIST_GRID}>
                     {PLAYLISTS.map((playlist) => (
-                      <PlaylistCard
-                        key={playlist.id}
-                        playlist={playlist}
-                        onPlay={() => playTrack(Math.max(0, COVERS.indexOf(playlist.covers[0])))}
+                      <Card
+                        key={playlist.name}
+                        item={playlist}
+                        onPlay={() => playTrack(COVERS.indexOf(playlist.covers[0]))}
                       />
                     ))}
                   </div>
@@ -460,11 +435,11 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
 
                 <div ref={libraryRef} className="scroll-mt-20">
                   <Section title="Recently added" hint="The whole library">
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-3 gap-y-5">
+                    <div className={CARD_GRID}>
                       {COVERS.map((cover) => (
-                        <TrackCard
+                        <Card
                           key={cover.art}
-                          cover={cover}
+                          item={{ name: cover.title, note: cover.artist, covers: [cover] }}
                           onPlay={() => playTrack(COVERS.indexOf(cover))}
                         />
                       ))}
@@ -497,30 +472,28 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {Array.from({ length: 12 }, (_, offset) => COVERS[(trackIndex + offset + 1) % COVERS.length]).map(
-              (cover, index) => (
-                <button
-                  key={`${cover.art}-${index}`}
-                  type="button"
-                  onClick={() => playTrack(COVERS.indexOf(cover))}
-                  className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
-                >
-                  <span className="w-4 flex-none text-[10px] tabular-nums text-white/25">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <img
-                    src={cover.art}
-                    alt=""
-                    draggable={false}
-                    className="size-8 flex-none rounded-[5px] object-cover"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[11.5px] text-white/80">{cover.title}</span>
-                    <span className="block truncate text-[10px] text-white/30">{cover.artist}</span>
-                  </span>
-                </button>
-              ),
-            )}
+            {queue.map((cover, index) => (
+              <button
+                key={`${cover.art}-${index}`}
+                type="button"
+                onClick={() => playTrack(COVERS.indexOf(cover))}
+                className="flex w-full items-center gap-2.5 rounded-[9px] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.04]"
+              >
+                <span className="w-4 flex-none text-[10px] tabular-nums text-white/25">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <img
+                  src={cover.art}
+                  alt=""
+                  draggable={false}
+                  className="size-8 flex-none rounded-[5px] object-cover"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11.5px] text-white/80">{cover.title}</span>
+                  <span className="block truncate text-[10px] text-white/30">{cover.artist}</span>
+                </span>
+              </button>
+            ))}
           </div>
           <div className="flex flex-none items-center gap-2 border-t border-white/[0.06] px-4 py-3 text-[10.5px] text-white/30">
             <ListMusic size={13} strokeWidth={1.6} />
@@ -536,8 +509,8 @@ export function HomeView({ name, initialCover, onSignOut }: HomeViewProps) {
         duration={duration}
         queueOpen={queueOpen}
         onToggle={() => setPlaying((value) => !value)}
-        onNext={next}
-        onPrev={prev}
+        onNext={() => step(1)}
+        onPrev={() => step(-1)}
         onSeek={setProgress}
         onToggleQueue={() => setQueueOpen((value) => !value)}
       />
