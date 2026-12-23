@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SplashScreen } from "./components/SplashScreen";
-import { COVERS, type Cover } from "./lib/covers";
 import { clearDisplayName, loadDisplayName, saveDisplayName } from "./lib/profile";
 import { HomeView } from "./views/HomeView";
 import { LoginView } from "./views/LoginView";
@@ -9,7 +8,6 @@ type Phase = "splash" | "splashOut" | "login" | "leaving" | "home";
 
 interface Session {
   name: string;
-  cover: Cover;
 }
 
 const FADE_OUT_MS = 420;
@@ -46,7 +44,7 @@ export default function App() {
       if (!alive) return;
       const wait = Math.max(0, SPLASH_MS - (performance.now() - started));
       if (stored) {
-        setSession({ name: stored, cover: COVERS[0] });
+        setSession({ name: stored });
         reveal("home", wait);
       } else {
         reveal("login", wait);
@@ -59,9 +57,9 @@ export default function App() {
   }, [reveal, clearTimer]);
 
   const enter = useCallback(
-    async (name: string, cover: Cover) => {
+    async (name: string) => {
       const saved = await saveDisplayName(name).catch(() => name);
-      setSession({ name: saved, cover });
+      setSession({ name: saved });
       setPhase("leaving");
       timer.current = window.setTimeout(() => {
         setPhase("splash");

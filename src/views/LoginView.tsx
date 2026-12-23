@@ -5,22 +5,20 @@ import { BrandMark } from "../components/BrandMark";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { CoverFlow } from "../components/CoverFlow";
 import TechText from "../components/TechText";
-import { COVERS, type Cover } from "../lib/covers";
 
 interface LoginViewProps {
-  onContinue: (name: string, cover: Cover) => void;
+  onContinue: (name: string) => void;
   leaving?: boolean;
 }
 
 export function LoginView({ onContinue, leaving = false }: LoginViewProps) {
   const [name, setName] = useState("");
-  const [activeCover, setActiveCover] = useState<Cover>(COVERS[0]);
   const ready = name.trim().length > 0;
 
   const submit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
     if (!ready || leaving) return;
-    onContinue(name.trim(), activeCover);
+    onContinue(name.trim());
   };
 
   return (
@@ -38,7 +36,7 @@ export function LoginView({ onContinue, leaving = false }: LoginViewProps) {
         <CaptionButtons />
       </header>
 
-      <CoverFlow onActive={setActiveCover} />
+      <CoverFlow />
 
       <div className="pointer-events-none relative z-[2] min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="pointer-events-auto flex min-h-full w-[calc(var(--spacing-gutter)_+_430px)] flex-col pb-10 pl-gutter">

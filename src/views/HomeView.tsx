@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "../components/BrandMark";
 import RotatingText from "../components/RotatingText";
 import { CaptionButtons } from "../components/CaptionButtons";
@@ -21,11 +21,29 @@ interface HomeViewProps {
 
 const GHOST =
   "grid place-items-center rounded-full text-white/40 transition-colors duration-150 hover:text-white";
-const RAIL_WIDTH = 64;
-const SIDEBAR_MIN = 176;
-const SIDEBAR_MAX = 400;
-const SIDEBAR_DEFAULT = 264;
+const RAIL_WIDTH = 80;
+const SIDEBAR_MIN = 240;
+const SIDEBAR_MAX = 480;
+const SIDEBAR_DEFAULT = 328;
+const FOLD_AT = 160;
+const SNAP_MS = 280;
 const LIBRARY_WORDS = ["Albums", "Artists", "Mixes", "Podcasts"];
+const FOLDERS = [
+  {
+    label: "Liked Songs",
+    art: "bg-[linear-gradient(135deg,#c4b5fd_0%,#7c5cff_52%,#5b3df5_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(80,60,240,0.25)]",
+  },
+  {
+    label: "Downloads",
+    art: "bg-[linear-gradient(135deg,#93c5fd_0%,#3b82f6_52%,#2563eb_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(37,99,235,0.25)]",
+  },
+] as const;
+
+function foldsLibrary(requested: number, folded: boolean, byKey: boolean, current: number): boolean {
+  if (!byKey) return requested < FOLD_AT;
+  if (folded) return requested <= RAIL_WIDTH;
+  return requested <= RAIL_WIDTH || (requested < SIDEBAR_MIN && current <= SIDEBAR_MIN);
+}
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -38,24 +56,110 @@ function greeting(): string {
 export function HomeView({ name, onSignOut }: HomeViewProps) {
   const [queueOpen, setQueueOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [sidebarWidth, setSidebarWidth] = useState(() => {
+  const [snap, setSnap] = useState(false);
+  const [preferred, setPreferred] = useState(() => {
     const saved = Number(window.localStorage.getItem("koe.sidebarWidth"));
-    return Number.isFinite(saved) && saved >= RAIL_WIDTH && saved <= SIDEBAR_MAX
+    return Number.isFinite(saved) && saved >= SIDEBAR_MIN && saved <= SIDEBAR_MAX
       ? saved
       : SIDEBAR_DEFAULT;
   });
-  const dragStart = useRef<{ x: number; width: number } | null>(null);
-  const rail = sidebarWidth < 160;
+  const [folded, setFolded] = useState(() => {
+    const savedFolded = window.localStorage.getItem("koe.sidebarFolded");
+    if (savedFolded !== null) return savedFolded === "1";
+    const saved = Number(window.localStorage.getItem("koe.sidebarWidth"));
+    return Number.isFinite(saved) && saved > 0 && saved < FOLD_AT;
+  });
+  const dragStart = useRef<{
+    id: number;
+    x: number;
+    width: number;
+    target: HTMLDivElement;
+  } | null>(null);
+  const snapTimer = useRef<number | undefined>(undefined);
+  const applyResizeRef = useRef<(requested: number, byKey: boolean) => void>(() => undefined);
+  const sidebarWidth = folded ? RAIL_WIDTH : preferred;
+  const rail = folded;
   const initial = name.trim().charAt(0).toUpperCase() || "K";
 
   useEffect(() => {
-    window.localStorage.setItem("koe.sidebarWidth", String(sidebarWidth));
-  }, [sidebarWidth]);
+    window.localStorage.setItem("koe.sidebarWidth", String(preferred));
+  }, [preferred]);
 
-  const endDrag = (): void => {
+  useEffect(() => {
+    window.localStorage.setItem("koe.sidebarFolded", folded ? "1" : "0");
+  }, [folded]);
+
+  useEffect(() => () => window.clearTimeout(snapTimer.current), []);
+
+  const snapOnce = useCallback((): void => {
+    setSnap(true);
+    window.clearTimeout(snapTimer.current);
+    snapTimer.current = window.setTimeout(() => setSnap(false), SNAP_MS);
+  }, []);
+
+  const applyResize = (requested: number, byKey: boolean): void => {
+    const nextFolded = foldsLibrary(requested, folded, byKey, sidebarWidth);
+    if (nextFolded !== folded) {
+      setFolded(nextFolded);
+      snapOnce();
+    }
+    if (requested < FOLD_AT) return;
+    if (byKey && nextFolded) return;
+    const clamped = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(requested)));
+    setPreferred((current) => (current === clamped ? current : clamped));
+  };
+  applyResizeRef.current = applyResize;
+
+  const toggleFolded = (): void => {
+    setFolded((value) => !value);
+    snapOnce();
+  };
+
+  const endDrag = useCallback((): void => {
+    const current = dragStart.current;
+    if (!current) return;
     dragStart.current = null;
     setDragging(false);
-    setSidebarWidth((width) => (width < 160 ? RAIL_WIDTH : Math.max(SIDEBAR_MIN, width)));
+    try {
+      if (current.target.hasPointerCapture(current.id)) {
+        current.target.releasePointerCapture(current.id);
+      }
+    } catch {
+      undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!dragging) return undefined;
+    const root = document.documentElement;
+    root.classList.add("panel-resizing");
+    const cancel = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || !dragStart.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const start = dragStart.current.width;
+      endDrag();
+      applyResizeRef.current(start, false);
+    };
+    window.addEventListener("keydown", cancel, true);
+    window.addEventListener("blur", endDrag);
+    return () => {
+      root.classList.remove("panel-resizing");
+      window.removeEventListener("keydown", cancel, true);
+      window.removeEventListener("blur", endDrag);
+    };
+  }, [dragging, endDrag]);
+
+  const resetWidth = (): void => {
+    setFolded(false);
+    setPreferred(SIDEBAR_DEFAULT);
+    snapOnce();
+  };
+
+  const openLibrary = (): void => {
+    if (!folded) return;
+    setFolded(false);
+    snapOnce();
   };
 
   return (
@@ -65,61 +169,55 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
     >
       <div className="relative flex min-h-0 flex-1 gap-2.5 px-2.5 pt-9 pb-2.5">
         <div
-          className={`relative flex flex-none ${
-            dragging ? "" : "transition-[width] duration-300 ease-lp motion-reduce:transition-none"
-          }`}
+          className={`relative flex flex-none ${snap ? "koe-side-snap" : ""}`}
           style={{ width: sidebarWidth }}
         >
           <aside
-            key={rail ? "rail" : "full"}
-            className="flex min-w-0 flex-1 animate-koe-side flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b0c0e]/70 backdrop-blur-2xl motion-reduce:animate-none"
+            id="koe-library-panel"
+            className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0b0c0e]/70 backdrop-blur-2xl"
           >
             {rail ? (
               <>
-                <div
-                  className="flex flex-none flex-col items-center gap-0.5 pt-3"
-                  data-tauri-drag-region
-                >
+                <div className="flex flex-none flex-col items-center gap-1 pt-3 pb-1">
                   <button
                     type="button"
-                    onClick={() => setSidebarWidth(SIDEBAR_DEFAULT)}
-                    aria-label="Expand sidebar"
-                    title="Expand sidebar"
-                    className="grid size-9 flex-none place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+                    onClick={openLibrary}
+                    aria-label="Open Your Library"
+                    title="Open Your Library"
+                    className="grid size-10 flex-none place-items-center rounded-full text-white/70 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
                   >
-                    <LibraryIcon size={16} strokeWidth={1.7} />
+                    <LibraryIcon size={20} strokeWidth={1.7} />
                   </button>
                   <button
                     type="button"
                     aria-label="Create playlist"
                     title="Create playlist"
-                    className="grid size-9 flex-none place-items-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+                    className="grid size-10 flex-none place-items-center rounded-full text-white/45 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
                   >
-                    <Plus size={15} strokeWidth={1.8} />
+                    <Plus size={20} strokeWidth={1.8} />
                   </button>
                 </div>
 
-                <div className="mt-2 flex min-h-0 flex-1 scroll-smooth flex-col items-center gap-2 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <button
-                    type="button"
-                    aria-label="Liked Songs"
-                    title="Liked Songs"
-                    className="grid size-9 flex-none place-items-center rounded-[10px] bg-[linear-gradient(135deg,#c4b5fd_0%,#7c5cff_52%,#5b3df5_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(80,60,240,0.25)] transition-transform duration-150 hover:scale-105"
-                  >
-                    <Heart size={15} strokeWidth={0} fill="currentColor" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Downloads"
-                    title="Downloads"
-                    className="grid size-9 flex-none place-items-center rounded-[10px] bg-[linear-gradient(135deg,#93c5fd_0%,#3b82f6_52%,#2563eb_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(37,99,235,0.25)] transition-transform duration-150 hover:scale-105"
-                  >
-                    <Download size={15} strokeWidth={2} />
-                  </button>
+                <div className="mt-0.5 flex min-h-0 flex-1 scroll-smooth flex-col items-center gap-2 overflow-y-auto overscroll-contain px-1.5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {FOLDERS.map((folder, index) => (
+                    <button
+                      key={folder.label}
+                      type="button"
+                      aria-label={folder.label}
+                      title={folder.label}
+                      className={`grid size-12 flex-none place-items-center rounded-[10px] text-white transition-transform duration-150 hover:scale-105 ${folder.art}`}
+                    >
+                      {index === 0 ? (
+                        <Heart size={20} strokeWidth={0} fill="currentColor" />
+                      ) : (
+                        <Download size={20} strokeWidth={2} />
+                      )}
+                    </button>
+                  ))}
                 </div>
 
-                <div className="flex flex-none flex-col items-center gap-1 border-t border-white/[0.06] py-2">
-                  <span className="grid size-7 flex-none place-items-center rounded-full bg-white/[0.09] text-[11px] font-semibold text-white/85">
+                <div className="flex flex-none flex-col items-center gap-1.5 border-t border-white/[0.06] py-2.5">
+                  <span className="grid size-8 flex-none place-items-center rounded-full bg-white/[0.09] text-[12px] font-semibold text-white/85">
                     {initial}
                   </span>
                   <button
@@ -127,9 +225,9 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
                     onClick={onSignOut}
                     aria-label="Sign out"
                     title="Sign out"
-                    className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
+                    className="grid size-8 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
                   >
-                    <LogOut size={12} strokeWidth={1.6} />
+                    <LogOut size={14} strokeWidth={1.6} />
                   </button>
                 </div>
               </>
@@ -159,60 +257,42 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
                 </div>
 
                 <nav className="flex flex-none flex-col gap-0.5 px-2">
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
-                  >
-                    <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-[linear-gradient(135deg,#c4b5fd_0%,#7c5cff_52%,#5b3df5_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(80,60,240,0.25)]">
-                      <Heart size={16} strokeWidth={0} fill="currentColor" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-white/90">
-                        Liked Songs
+                  {FOLDERS.map((folder, index) => (
+                    <button
+                      key={folder.label}
+                      type="button"
+                      className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+                    >
+                      <span
+                        className={`grid size-10 flex-none place-items-center rounded-[11px] text-white ${folder.art}`}
+                      >
+                        {index === 0 ? (
+                          <Heart size={16} strokeWidth={0} fill="currentColor" />
+                        ) : (
+                          <Download size={16} strokeWidth={2} />
+                        )}
                       </span>
-                      <span className="block truncate text-[11px] text-white/35">
-                        Playlist · 0 tracks
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold text-white/90">
+                          {folder.label}
+                        </span>
+                        <span className="block truncate text-[11px] text-white/35">
+                          Playlist · 0 tracks
+                        </span>
                       </span>
-                    </span>
-                    <span className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:text-white/80">
-                      <Pin size={15} strokeWidth={1.6} className="rotate-45" />
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
-                  >
-                    <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-[linear-gradient(135deg,#93c5fd_0%,#3b82f6_52%,#2563eb_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(37,99,235,0.25)]">
-                      <Download size={16} strokeWidth={2} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-semibold text-white/90">
-                        Downloads
+                      <span className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:text-white/80">
+                        <Pin size={15} strokeWidth={1.6} className="rotate-45" />
                       </span>
-                      <span className="block truncate text-[11px] text-white/35">
-                        Playlist · 0 tracks
-                      </span>
-                    </span>
-                    <span className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:text-white/80">
-                      <Pin size={15} strokeWidth={1.6} className="rotate-45" />
-                    </span>
-                  </button>
+                    </button>
+                  ))}
                 </nav>
 
                 <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-6 text-center">
                   <RotatingText
                     texts={LIBRARY_WORDS}
-                    rotationInterval={2200}
-                    transition={{ type: "spring", damping: 28, stiffness: 320 }}
-                    initial={{ y: "100%", opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    exit={{ y: "-110%", opacity: 0 }}
-                    staggerDuration={0.022}
-                    staggerFrom="first"
-                    splitBy="characters"
-                    mainClassName="text-[14px] font-medium tracking-[-0.01em] text-white/35"
-                    elementLevelClassName="will-change-transform"
+                    interval={2200}
+                    stagger={0.022}
+                    className="text-[14px] font-medium tracking-[-0.01em] text-white/35"
                   />
                 </div>
 
@@ -246,46 +326,76 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
             role="separator"
             aria-orientation="vertical"
             aria-label="Resize sidebar"
+            aria-controls="koe-library-panel"
+            aria-valuemin={RAIL_WIDTH}
+            aria-valuemax={SIDEBAR_MAX}
+            aria-valuenow={sidebarWidth}
+            aria-valuetext={`${sidebarWidth} pixels`}
+            tabIndex={0}
+            title="Drag to resize. Double-click to reset."
             onPointerDown={(event) => {
+              if (event.button !== 0) return;
               event.preventDefault();
+              event.currentTarget.focus({ preventScroll: true });
               try {
                 event.currentTarget.setPointerCapture(event.pointerId);
               } catch {
                 undefined;
               }
-              dragStart.current = { x: event.clientX, width: sidebarWidth };
+              dragStart.current = {
+                id: event.pointerId,
+                x: event.clientX,
+                width: sidebarWidth,
+                target: event.currentTarget,
+              };
               setDragging(true);
             }}
             onPointerMove={(event) => {
               const start = dragStart.current;
-              if (!start) return;
-              const next = Math.min(
-                SIDEBAR_MAX,
-                Math.max(RAIL_WIDTH, Math.round(start.width + event.clientX - start.x)),
-              );
-              setSidebarWidth(next < 160 ? RAIL_WIDTH : Math.max(SIDEBAR_MIN, next));
+              if (!start || start.id !== event.pointerId) return;
+              applyResize(start.width + event.clientX - start.x, false);
             }}
             onPointerUp={(event) => {
-              try {
-                event.currentTarget.releasePointerCapture(event.pointerId);
-              } catch {
-                undefined;
-              }
+              if (!dragStart.current || dragStart.current.id !== event.pointerId) return;
               endDrag();
             }}
             onPointerCancel={(event) => {
-              try {
-                event.currentTarget.releasePointerCapture(event.pointerId);
-              } catch {
-                undefined;
-              }
+              if (!dragStart.current || dragStart.current.id !== event.pointerId) return;
               endDrag();
             }}
-            className="group absolute top-0 -right-[13px] z-20 h-full w-6 cursor-col-resize touch-none"
+            onDoubleClick={resetWidth}
+            onKeyDown={(event) => {
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
+              const step = event.shiftKey ? 40 : 8;
+              switch (event.key) {
+                case "ArrowLeft":
+                  applyResize(sidebarWidth - step, true);
+                  break;
+                case "ArrowRight":
+                  applyResize(sidebarWidth + step, true);
+                  break;
+                case "Home":
+                  applyResize(RAIL_WIDTH, true);
+                  break;
+                case "End":
+                  applyResize(SIDEBAR_MAX, true);
+                  break;
+                case "Enter":
+                  toggleFolded();
+                  break;
+                default:
+                  return;
+              }
+              event.preventDefault();
+              event.stopPropagation();
+            }}
+            className="group absolute top-0 -right-[13px] z-20 h-full w-6 cursor-col-resize touch-none outline-none"
           >
             <span
               className={`absolute top-1/2 left-1/2 h-10 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-[opacity,background-color] duration-150 ${
-                dragging ? "bg-white/50 opacity-100" : "bg-white/35 opacity-0 group-hover:opacity-100"
+                dragging
+                  ? "bg-white/50 opacity-100"
+                  : "bg-white/35 opacity-0 group-hover:opacity-100 group-focus-visible:bg-white/80 group-focus-visible:opacity-100"
               }`}
             />
           </div>
@@ -357,15 +467,7 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
       </div>
 
       <PlayerBar
-        track={null}
-        playing={false}
-        progress={0}
-        duration={0}
         queueOpen={queueOpen}
-        onToggle={() => undefined}
-        onNext={() => undefined}
-        onPrev={() => undefined}
-        onSeek={() => undefined}
         onToggleQueue={() => setQueueOpen((value) => !value)}
       />
 

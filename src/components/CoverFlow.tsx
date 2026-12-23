@@ -20,29 +20,21 @@ const LIGHT_LAYER =
   "absolute top-[-4%] bottom-[-4%] left-[calc(var(--spacing-gutter)_+_160px)] right-[-6%] bg-cover bg-center bg-no-repeat blur-[110px] saturate-[1.3] transition-opacity duration-[1600ms] ease-lp motion-reduce:transition-none " +
   "[-webkit-mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_70%,transparent_100%)] [mask-image:linear-gradient(to_bottom,transparent_0%,#000_18%,#000_70%,transparent_100%)]";
 
-interface CoverFlowProps {
-  onActive?: (cover: Cover) => void;
-}
-
-export function CoverFlow({ onActive }: CoverFlowProps) {
+export function CoverFlow() {
   const hostRef = useRef<HTMLDivElement>(null);
   const [lit, setLit] = useState<Lit>(FIRST);
 
-  const onCover = useCallback(
-    (index: number) => {
-      const cover = COVERS[index];
-      if (!cover) return;
-      onActive?.(cover);
-      setLit((state) => {
-        if (state.layers[state.on].art === cover.art) return state;
-        const on: 0 | 1 = state.on === 0 ? 1 : 0;
-        const layers: [Cover, Cover] = [state.layers[0], state.layers[1]];
-        layers[on] = cover;
-        return { layers, on };
-      });
-    },
-    [onActive],
-  );
+  const onCover = useCallback((index: number) => {
+    const cover = COVERS[index];
+    if (!cover) return;
+    setLit((state) => {
+      if (state.layers[state.on].art === cover.art) return state;
+      const on: 0 | 1 = state.on === 0 ? 1 : 0;
+      const layers: [Cover, Cover] = [state.layers[0], state.layers[1]];
+      layers[on] = cover;
+      return { layers, on };
+    });
+  }, []);
 
   const current = lit.layers[lit.on];
 
