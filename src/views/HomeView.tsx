@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { BrandMark } from "../components/BrandMark";
+import RotatingText from "../components/RotatingText";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { PlayerBar } from "../components/PlayerBar";
-import { Library as LibraryIcon, ListMusic, LogOut, Plus, X } from "../components/icons";
+import {
+  Download,
+  Heart,
+  Library as LibraryIcon,
+  ListMusic,
+  LogOut,
+  Pin,
+  Plus,
+  X,
+} from "../components/icons";
 
 interface HomeViewProps {
   name: string;
@@ -15,6 +25,7 @@ const RAIL_WIDTH = 64;
 const SIDEBAR_MIN = 176;
 const SIDEBAR_MAX = 400;
 const SIDEBAR_DEFAULT = 264;
+const LIBRARY_WORDS = ["Albums", "Artists", "Mixes", "Podcasts"];
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -89,12 +100,22 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
                 </div>
 
                 <div className="mt-2 flex min-h-0 flex-1 scroll-smooth flex-col items-center gap-2 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <span
-                    className="grid size-9 flex-none place-items-center rounded-[8px] border border-white/[0.06] bg-white/[0.03] text-white/25"
-                    title="Nothing here yet"
+                  <button
+                    type="button"
+                    aria-label="Liked Songs"
+                    title="Liked Songs"
+                    className="grid size-9 flex-none place-items-center rounded-[10px] bg-[linear-gradient(135deg,#c4b5fd_0%,#7c5cff_52%,#5b3df5_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(80,60,240,0.25)] transition-transform duration-150 hover:scale-105"
                   >
-                    <ListMusic size={15} strokeWidth={1.6} />
-                  </span>
+                    <Heart size={15} strokeWidth={0} fill="currentColor" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Downloads"
+                    title="Downloads"
+                    className="grid size-9 flex-none place-items-center rounded-[10px] bg-[linear-gradient(135deg,#93c5fd_0%,#3b82f6_52%,#2563eb_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(37,99,235,0.25)] transition-transform duration-150 hover:scale-105"
+                  >
+                    <Download size={15} strokeWidth={2} />
+                  </button>
                 </div>
 
                 <div className="flex flex-none flex-col items-center gap-1 border-t border-white/[0.06] py-2">
@@ -115,9 +136,9 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
             ) : (
               <>
                 <div className="flex h-14 flex-none items-center gap-2.5 px-4" data-tauri-drag-region>
-                  <BrandMark className="size-[26px] rounded-[7px]" data-tauri-drag-region />
+                  <BrandMark className="size-[24px] flex-none rounded-[6px]" data-tauri-drag-region />
                   <span
-                    className="flex-1 font-coolvetica text-[22px] leading-none font-light tracking-[0.005em] text-white/95"
+                    className="flex-1 font-display text-[16.5px] leading-none font-semibold tracking-[-0.015em] text-white/90"
                     data-tauri-drag-region
                   >
                     Koe
@@ -134,17 +155,65 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
 
                 <div className="flex flex-none items-center gap-1.5 px-4 pb-2" data-tauri-drag-region>
                   <LibraryIcon size={13} strokeWidth={1.8} className="text-white/35" />
-                  <span className="text-[12px] font-medium text-white/45">Playlists</span>
-                  <span className="text-[11px] tabular-nums text-white/25">0</span>
+                  <span className="text-[12px] font-medium text-white/45">Your library</span>
                 </div>
 
-                <div className="flex min-h-0 flex-1 scroll-smooth flex-col items-center justify-center overflow-y-auto overscroll-contain px-6 pb-8 text-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  <span className="grid size-11 place-items-center rounded-full border border-white/[0.07] bg-white/[0.03] text-white/30">
-                    <ListMusic size={17} strokeWidth={1.6} />
-                  </span>
-                  <p className="mt-3.5 text-[12.5px] leading-relaxed text-white/40">
-                    Nothing here yet — play a track to fill your library.
-                  </p>
+                <nav className="flex flex-none flex-col gap-0.5 px-2">
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+                  >
+                    <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-[linear-gradient(135deg,#c4b5fd_0%,#7c5cff_52%,#5b3df5_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(80,60,240,0.25)]">
+                      <Heart size={16} strokeWidth={0} fill="currentColor" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-white/90">
+                        Liked Songs
+                      </span>
+                      <span className="block truncate text-[11px] text-white/35">
+                        Playlist · 0 tracks
+                      </span>
+                    </span>
+                    <span className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:text-white/80">
+                      <Pin size={15} strokeWidth={1.6} className="rotate-45" />
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.05]"
+                  >
+                    <span className="grid size-10 flex-none place-items-center rounded-[11px] bg-[linear-gradient(135deg,#93c5fd_0%,#3b82f6_52%,#2563eb_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_6px_16px_rgba(37,99,235,0.25)]">
+                      <Download size={16} strokeWidth={2} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-white/90">
+                        Downloads
+                      </span>
+                      <span className="block truncate text-[11px] text-white/35">
+                        Playlist · 0 tracks
+                      </span>
+                    </span>
+                    <span className="grid size-7 flex-none place-items-center rounded-full text-white/35 transition-colors duration-150 hover:text-white/80">
+                      <Pin size={15} strokeWidth={1.6} className="rotate-45" />
+                    </span>
+                  </button>
+                </nav>
+
+                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-6 text-center">
+                  <RotatingText
+                    texts={LIBRARY_WORDS}
+                    rotationInterval={2200}
+                    transition={{ type: "spring", damping: 28, stiffness: 320 }}
+                    initial={{ y: "100%", opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: "-110%", opacity: 0 }}
+                    staggerDuration={0.022}
+                    staggerFrom="first"
+                    splitBy="characters"
+                    mainClassName="text-[14px] font-medium tracking-[-0.01em] text-white/35"
+                    elementLevelClassName="will-change-transform"
+                  />
                 </div>
 
                 <div className="flex-none border-t border-white/[0.06] p-2">
