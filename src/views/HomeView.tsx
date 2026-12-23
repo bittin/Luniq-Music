@@ -117,7 +117,7 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
                 <div className="flex h-14 flex-none items-center gap-2.5 px-4" data-tauri-drag-region>
                   <BrandMark className="size-[26px] rounded-[7px]" data-tauri-drag-region />
                   <span
-                    className="flex-1 font-display text-[17px] leading-none font-bold tracking-[-0.02em]"
+                    className="flex-1 font-coolvetica text-[22px] leading-none font-light tracking-[0.005em] text-white/95"
                     data-tauri-drag-region
                   >
                     Koe
