@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandMark } from "../components/BrandMark";
-import RotatingText from "../components/RotatingText";
 import { CaptionButtons } from "../components/CaptionButtons";
 import { PlayerBar } from "../components/PlayerBar";
 import {
@@ -27,7 +26,6 @@ const SIDEBAR_MAX = 480;
 const SIDEBAR_DEFAULT = 328;
 const FOLD_AT = 160;
 const SNAP_MS = 280;
-const LIBRARY_WORDS = ["Albums", "Artists", "Mixes", "Podcasts"];
 const FOLDERS = [
   {
     label: "Liked Songs",
@@ -287,14 +285,7 @@ export function HomeView({ name, onSignOut }: HomeViewProps) {
                   ))}
                 </nav>
 
-                <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 pb-6 text-center">
-                  <RotatingText
-                    texts={LIBRARY_WORDS}
-                    interval={2200}
-                    stagger={0.022}
-                    className="text-[14px] font-medium tracking-[-0.01em] text-white/35"
-                  />
-                </div>
+                <div className="min-h-0 flex-1" />
 
                 <div className="flex-none border-t border-white/[0.06] p-2">
                   <div className="flex items-center gap-2.5 rounded-[10px] px-2 py-1.5">
